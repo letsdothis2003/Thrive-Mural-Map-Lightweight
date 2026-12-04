@@ -35,7 +35,9 @@ const CONFIG = {
     imageUrl: 'image_url',
     detailUrl: 'detail_url',
     streetAddress: 'street_address',
-    status: 'status'
+    status: 'status',
+    latitude: 'latitude',
+    longitude: 'longitude'
   },
 
   skipRows: {

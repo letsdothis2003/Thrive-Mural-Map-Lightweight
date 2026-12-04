@@ -2,4 +2,4 @@
 
 ## Mural data
 
-`ThriveFullScrape_2026.csv` is the public mural source. GitHub Actions uses the `ORS_API_KEY` secret to generate `geocodes.json`; the browser loads both files without geocoding every mural for every visitor.
+This is a lightweight version of the Thrive Collective Map, as seen on their website showcasing it. This exists as a backup, just in case the Google Maps API powering the main one fails. 

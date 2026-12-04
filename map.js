@@ -342,22 +342,6 @@ function createGreenIcon() {
     });
 }
 
-function createApproxIcon() {
-    var cfg = CONFIG.marker;
-    // Grey dashed-border pin for approximate / borough-fallback locations
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 42" width="' + cfg.size + '" height="' + (cfg.size + 10) + '">' +
-        '<circle cx="16" cy="16" r="12" fill="#9ca3af" stroke="#6b7280" stroke-width="2" stroke-dasharray="4 2"/>' +
-        '<text x="16" y="21" text-anchor="middle" font-size="13" font-family="sans-serif" fill="white" font-weight="bold">?</text>' +
-        '<path d="M16 28 Q16 35 16 38 Q16 35 16 28" fill="#9ca3af"/>' +
-        '</svg>';
-    return L.icon({
-        iconUrl: 'data:image/svg+xml;base64,' + btoa(svg),
-        iconSize: [cfg.size, cfg.size + 10],
-        iconAnchor: cfg.anchor,
-        popupAnchor: cfg.popupAnchor
-    });
-}
-
 // --- Build popup content (FULL DESCRIPTION, no truncation) ---
 
 function buildPopupContent(mural) {
@@ -388,11 +372,6 @@ function buildPopupContent(mural) {
 
     if (mural.address) {
         content += '<p style="margin: 2px 0; font-size: 11px; color: var(--text-muted, #888);">' + escapeHtml(mural.address) + '</p>';
-    }
-
-    if (mural.approximate) {
-        content += '<p style="margin: 4px 0; font-size: 11px; color: #b45309; background: #fef3c7; border-radius: 4px; padding: 3px 6px;">' +
-            'Approximate location — address could not be pinpointed</p>';
     }
 
     if (mural.imageUrl && String(mural.imageUrl).length > 10) {
@@ -549,7 +528,6 @@ async function loadMurals() {
             if (fallbackCoords) {
                 mural.lat = fallbackCoords.lat;
                 mural.lng = fallbackCoords.lng;
-                mural.approximate = true;
                 allMurals.push(mural);
             } else {
                 console.warn('No coordinates available for "' + mural.title + '" (' + mural.address + ')');
@@ -573,10 +551,7 @@ async function loadMurals() {
         }
 
         loadingEl.classList.add('hidden');
-        var approximateCount = allMurals.filter(function(mural) { return mural.approximate; }).length;
-        showToast(approximateCount
-            ? 'Loaded ' + allMurals.length + ' murals; ' + approximateCount + ' locations are approximate.'
-            : 'Loaded ' + allMurals.length + ' murals!');
+        showToast('Loaded ' + allMurals.length + ' murals!');
 
     } catch (error) {
         console.error('Error loading murals:', error);
@@ -716,14 +691,12 @@ function refreshMarkers() {
     }
 
     var greenIcon = createGreenIcon();
-    var approxIcon = createApproxIcon();
 
     for (var i = 0; i < filtered.length; i++) {
         var mural = filtered[i];
         if (mural.lat && mural.lng) {
             var popupContent = buildPopupContent(mural);
-            var icon = mural.approximate ? approxIcon : greenIcon;
-            var marker = L.marker([mural.lat, mural.lng], { icon: icon })
+            var marker = L.marker([mural.lat, mural.lng], { icon: greenIcon })
                 .bindPopup(popupContent, { maxWidth: popupMaxWidth() });
             markerClusterGroup.addLayer(marker);
         }

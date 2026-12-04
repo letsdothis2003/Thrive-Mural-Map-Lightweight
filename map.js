@@ -485,6 +485,8 @@ async function loadMurals() {
             var detailUrl = getValue(row, 'detailUrl') || '';
             var address = getValue(row, 'streetAddress') || '';
             var status = getValue(row, 'status') || '';
+            var latitude = getValue(row, 'latitude');
+            var longitude = getValue(row, 'longitude');
             var locationText = String(address || '').trim();
 
             var mural = {
@@ -494,6 +496,17 @@ async function loadMurals() {
                 imageUrl: imageUrl, detailUrl: detailUrl,
                 address: address, status: status, locationText: locationText
             };
+
+            if (latitude !== null && longitude !== null &&
+                String(latitude).trim() !== '' && String(longitude).trim() !== '') {
+                var rowCoords = parseLatLng(String(latitude).trim() + ',' + String(longitude).trim());
+                if (rowCoords) {
+                    mural.lat = rowCoords.lat;
+                    mural.lng = rowCoords.lng;
+                    allMurals.push(mural);
+                    continue;
+                }
+            }
 
             if (locationText.length > 3) {
                 var directCoords = parseLatLng(locationText);

@@ -222,6 +222,22 @@ function parseLatLng(text) {
     return null;
 }
 
+function isCoordinatePlausibleForBorough(coord, borough) {
+    if (!coord) return false;
+    var b = String(borough || '').toLowerCase().trim();
+    var boroughBounds = {
+        'manhattan': { latMin: 40.70, latMax: 40.88, lngMin: -74.03, lngMax: -73.90 },
+        'brooklyn': { latMin: 40.57, latMax: 40.74, lngMin: -74.05, lngMax: -73.85 },
+        'queens': { latMin: 40.54, latMax: 40.80, lngMin: -73.96, lngMax: -73.70 },
+        'bronx': { latMin: 40.79, latMax: 40.92, lngMin: -73.94, lngMax: -73.75 },
+        'staten island': { latMin: 40.49, latMax: 40.65, lngMin: -74.26, lngMax: -74.05 }
+    };
+    var bounds = boroughBounds[b];
+    if (!bounds) return true;
+    return coord.lat >= bounds.latMin && coord.lat <= bounds.latMax &&
+        coord.lng >= bounds.lngMin && coord.lng <= bounds.lngMax;
+}
+
 async function fetchWithTimeout(url, options, timeoutMs) {
     var controller = new AbortController();
     var timeout = setTimeout(function() { controller.abort(); }, timeoutMs);
@@ -500,11 +516,15 @@ async function loadMurals() {
             if (latitude !== null && longitude !== null &&
                 String(latitude).trim() !== '' && String(longitude).trim() !== '') {
                 var rowCoords = parseLatLng(String(latitude).trim() + ',' + String(longitude).trim());
-                if (rowCoords) {
+                if (rowCoords && isCoordinatePlausibleForBorough(rowCoords, borough)) {
                     mural.lat = rowCoords.lat;
                     mural.lng = rowCoords.lng;
                     allMurals.push(mural);
                     continue;
+                }
+                if (rowCoords) {
+                    console.warn('Ignoring implausible coordinate for "' + title + '" (' + borough + '): ' +
+                        rowCoords.lat + ',' + rowCoords.lng);
                 }
             }
 

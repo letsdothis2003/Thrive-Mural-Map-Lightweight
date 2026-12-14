@@ -22,6 +22,13 @@ jobs:
             git show FETCH_HEAD:geocodes.json > .geocode-cache.json 2>/dev/null || true
           fi
 
+      - name: Sync mural CSV from Google Sheets
+        env:
+          SHEET_LINK: ${{ secrets.SHEET_LINK }}
+          SHEETS_LINK: ${{ secrets['Sheets link'] }}
+          SHEETS_LINK_FALLBACK: ${{ secrets.SHEETS_LINK }}
+        run: python3 scripts/sync_sheets_csv.py
+
       - name: Pre-geocode mural addresses
         env:
           ORS_API_KEY: ${{ secrets.ORS_API_KEY }}

@@ -550,7 +550,7 @@ async function loadMurals() {
                     continue;
                 }
 
-                var cacheKey = CACHE_VERSION + '_' + locationText.toLowerCase().replace(/\s+/g, '_');
+                var cacheKey = CACHE_VERSION + '_' + normalizedAddressKey(locationText);
                 var cachedCoords = geocodeCache[cacheKey] || null;
                 if (cachedCoords) {
                     mural.lat = cachedCoords.lat;

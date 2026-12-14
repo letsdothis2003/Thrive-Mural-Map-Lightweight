@@ -43,6 +43,17 @@ def valid_coordinates(value):
     return -90 <= lat <= 90 and -180 <= lng <= 180
 
 
+def parse_lat_lng(text):
+    match = re.match(
+        r"^(-?\d{1,3}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)$",
+        (text or "").strip(),
+    )
+    if not match:
+        return None
+    result = {"lat": float(match.group(1)), "lng": float(match.group(2))}
+    return result if valid_coordinates(result) else None
+
+
 def geocode(address, api_key):
     query = urlencode({"api_key": api_key, "text": address, "size": 1})
     request = Request(
@@ -87,12 +98,14 @@ def main():
         address = (row.get("street_address") or "").strip()
         if not address:
             continue
-        try:
-            lat = float(row.get("latitude") or "")
-            lng = float(row.get("longitude") or "")
-        except (TypeError, ValueError):
-            continue
-        result = {"lat": lat, "lng": lng}
+        result = parse_lat_lng(address)
+        if result is None:
+            try:
+                lat = float(row.get("latitude") or "")
+                lng = float(row.get("longitude") or "")
+            except (TypeError, ValueError):
+                continue
+            result = {"lat": lat, "lng": lng}
         if valid_coordinates(result):
             key = address_key(address)
             coordinates[key] = result

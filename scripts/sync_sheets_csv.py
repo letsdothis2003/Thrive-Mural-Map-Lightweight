@@ -59,6 +59,15 @@ def validate_csv(content):
     return text
 
 
+def valid_coordinate(value, coordinate_type):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return False
+    limits = (-90, 90) if coordinate_type == "latitude" else (-180, 180)
+    return number != 0 and limits[0] <= number <= limits[1]
+
+
 def preserve_existing_location_data(text):
     reader = csv.DictReader(io.StringIO(text))
     with OUTPUT_PATH.open(encoding="utf-8-sig", newline="") as csv_file:
@@ -67,6 +76,9 @@ def preserve_existing_location_data(text):
             (row.get("mural_title", "").strip(), row.get("site_name", "").strip()): row
             for row in existing_rows
         }
+        existing_by_title = {}
+        for row in existing_rows:
+            existing_by_title.setdefault(row.get("mural_title", "").strip(), row)
 
     output = io.StringIO(newline="")
     writer = csv.DictWriter(
@@ -79,10 +91,15 @@ def preserve_existing_location_data(text):
     for row in reader:
         key = (row.get("mural_title", "").strip(), row.get("site_name", "").strip())
         existing = existing_by_mural.get(key)
+        if not existing:
+            existing = existing_by_title.get(row.get("mural_title", "").strip())
         if existing:
             for field in LOCATION_COLUMNS:
                 if not (row.get(field) or "").strip() and (existing.get(field) or "").strip():
                     row[field] = existing[field]
+            for field in ("latitude", "longitude"):
+                if not valid_coordinate(row.get(field), field):
+                    row[field] = existing.get(field, "")
         writer.writerow(row)
     return output.getvalue()
 

@@ -1,0 +1,90 @@
+import csv
+import io
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.request import Request, urlopen
+
+
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_PATH = ROOT / "ThriveFullScrape_2026.csv"
+REQUIRED_COLUMNS = {"mural_title", "borough", "latitude", "longitude"}
+
+
+def export_csv_url(link):
+    link = link.strip()
+    if not link:
+        return None
+
+    parsed = urlparse(link)
+    published_match = re.search(r"/spreadsheets/d/e/([a-zA-Z0-9_-]+)", parsed.path)
+    if published_match:
+        published_id = published_match.group(1)
+        gid = parse_qs(parsed.query).get("gid", ["0"])[0]
+        return (
+            "https://docs.google.com/spreadsheets/d/e/"
+            f"{published_id}/pub?" + urlencode({"output": "csv", "gid": gid})
+        )
+
+    match = re.search(r"/spreadsheets/d/([a-zA-Z0-9_-]+)", parsed.path)
+    if match:
+        spreadsheet_id = match.group(1)
+        gid = parse_qs(parsed.query).get("gid", ["0"])[0]
+        if "output=csv" in link:
+            return link
+        if parsed.fragment.startswith("gid="):
+            gid = parsed.fragment.split("=", 1)[1]
+        return (
+            "https://docs.google.com/spreadsheets/d/"
+            f"{spreadsheet_id}/export?" + urlencode({"format": "csv", "gid": gid})
+        )
+
+    if "docs.google.com" in parsed.netloc:
+        return link
+    return None
+
+
+def validate_csv(content):
+    text = content.decode("utf-8-sig")
+    reader = csv.DictReader(io.StringIO(text))
+    columns = set(reader.fieldnames or [])
+    missing = REQUIRED_COLUMNS - columns
+    if missing:
+        raise ValueError("missing required columns: " + ", ".join(sorted(missing)))
+    if sum(1 for _ in reader) == 0:
+        raise ValueError("sheet contains no mural rows")
+    return text
+
+
+def main():
+    link = (
+        os.environ.get("SHEET_LINK", "").strip()
+        or os.environ.get("SHEETS_LINK", "").strip()
+        or os.environ.get("SHEETS_LINK_FALLBACK", "").strip()
+    )
+    if not link:
+        print("No Sheets link configured; keeping the checked-in CSV.", file=sys.stderr)
+        return 0
+
+    export_url = export_csv_url(link)
+    if not export_url:
+        print("Sheets link is not a recognized Google Sheets URL; keeping the checked-in CSV.", file=sys.stderr)
+        return 0
+
+    try:
+        request = Request(export_url, headers={"User-Agent": "ThriveMuralMap/1.0"})
+        with urlopen(request, timeout=30) as response:
+            content = response.read()
+        text = validate_csv(content)
+        OUTPUT_PATH.write_text(text, encoding="utf-8")
+        print("Updated mural CSV from Google Sheets.")
+        return 0
+    except Exception as error:
+        print(f"Could not use Google Sheets CSV; keeping the checked-in CSV: {error}", file=sys.stderr)
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -58,6 +58,34 @@ def validate_csv(content):
     return text
 
 
+def preserve_existing_location_data(text):
+    reader = csv.DictReader(io.StringIO(text))
+    with OUTPUT_PATH.open(encoding="utf-8-sig", newline="") as csv_file:
+        existing_rows = csv.DictReader(csv_file)
+        existing_by_mural = {
+            (row.get("mural_title", "").strip(), row.get("site_name", "").strip()): row
+            for row in existing_rows
+        }
+
+    output = io.StringIO(newline="")
+    writer = csv.DictWriter(
+        output,
+        fieldnames=reader.fieldnames,
+        extrasaction="ignore",
+        lineterminator="\n",
+    )
+    writer.writeheader()
+    for row in reader:
+        key = (row.get("mural_title", "").strip(), row.get("site_name", "").strip())
+        existing = existing_by_mural.get(key)
+        if existing:
+            for field in ("street_address", "latitude", "longitude"):
+                if not (row.get(field) or "").strip() and (existing.get(field) or "").strip():
+                    row[field] = existing[field]
+        writer.writerow(row)
+    return output.getvalue()
+
+
 def main():
     link = (
         os.environ.get("SHEET_LINK", "").strip()
@@ -78,6 +106,7 @@ def main():
         with urlopen(request, timeout=30) as response:
             content = response.read()
         text = validate_csv(content)
+        text = preserve_existing_location_data(text)
         OUTPUT_PATH.write_text(text, encoding="utf-8")
         print("Updated mural CSV from Google Sheets.")
         return 0

@@ -162,7 +162,7 @@ var BACKEND_GEOCODE = (CONFIG.geocoding.backendEndpoint) || null;
 
 // --- Cache functions ---
 
-var CACHE_VERSION = 'v3';
+var CACHE_VERSION = 'v4';
 var CACHE_KEY = 'mural_geocode_cache';
 
 function loadGeocodeCache() {
@@ -188,7 +188,11 @@ function saveGeocodeCache(cache) {
 }
 
 function normalizedAddressKey(address) {
-    return String(address || '').trim().toLowerCase().replace(/\s+/g, '_');
+    return String(address || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
 }
 
 function getCachedCoords(address) {

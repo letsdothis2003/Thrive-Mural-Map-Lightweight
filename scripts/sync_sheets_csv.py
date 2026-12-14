@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT / "ThriveFullScrape_2026.csv"
 REQUIRED_COLUMNS = {"mural_title", "borough", "latitude", "longitude"}
+LOCATION_COLUMNS = ("street_address", "latitude", "longitude")
 
 
 def export_csv_url(link):
@@ -79,7 +80,7 @@ def preserve_existing_location_data(text):
         key = (row.get("mural_title", "").strip(), row.get("site_name", "").strip())
         existing = existing_by_mural.get(key)
         if existing:
-            for field in ("street_address", "latitude", "longitude"):
+            for field in LOCATION_COLUMNS:
                 if not (row.get(field) or "").strip() and (existing.get(field) or "").strip():
                     row[field] = existing[field]
         writer.writerow(row)

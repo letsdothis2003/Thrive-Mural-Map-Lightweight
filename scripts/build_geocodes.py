@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import time
+import re
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -18,7 +19,7 @@ REQUEST_INTERVAL = 1.6
 
 
 def address_key(address):
-    return "_".join(address.strip().lower().split())
+    return re.sub(r"[^a-z0-9]+", "_", address.strip().lower()).strip("_")
 
 
 def load_coordinates(path):
@@ -64,12 +65,13 @@ def main():
         raise SystemExit("Mural CSV not found: " + str(CSV_PATH))
 
     with CSV_PATH.open(encoding="utf-8-sig", newline="") as csv_file:
-        rows = csv.DictReader(csv_file)
-        addresses = list(dict.fromkeys(
+        rows = list(csv.DictReader(csv_file))
+
+    addresses = list(dict.fromkeys(
             (row.get("street_address") or "").strip()
             for row in rows
             if (row.get("street_address") or "").strip()
-        ))
+    ))
 
     coordinates = load_coordinates(CACHE_PATH)
     coordinates.update(load_coordinates(OUTPUT_PATH))
@@ -77,6 +79,25 @@ def main():
         key: value for key, value in coordinates.items()
         if valid_coordinates(value)
     }
+
+    # Latitude and longitude in the CSV are authoritative.  This makes a
+    # Sheets refresh work without another geocoding request for every row.
+    direct_coordinate_count = 0
+    for row in rows:
+        address = (row.get("street_address") or "").strip()
+        if not address:
+            continue
+        try:
+            lat = float(row.get("latitude") or "")
+            lng = float(row.get("longitude") or "")
+        except (TypeError, ValueError):
+            continue
+        result = {"lat": lat, "lng": lng}
+        if valid_coordinates(result):
+            key = address_key(address)
+            coordinates[key] = result
+            direct_coordinate_count += 1
+
     missing = [address for address in addresses if address_key(address) not in coordinates]
 
     api_key = os.environ.get("ORS_API_KEY", "").strip()
@@ -113,6 +134,7 @@ def main():
     CACHE_PATH.unlink(missing_ok=True)
     print(
         "Coordinate cache: " + str(len(coordinates)) + " addresses, "
+        + str(direct_coordinate_count) + " from CSV coordinates, "
         + str(len(unresolved)) + " unresolved"
     )
 

@@ -11,6 +11,10 @@ A static, keyless mural map built with vanilla JavaScript, Leaflet, and OpenStre
 - `City_Council_Districts.geojson` and `ThriveCollective_BlackLogoHorizontal.png` are map assets.
 - `scripts/` also contains the Python jobs used by `.github/workflows/deploy.yml` to sync the CSV and refresh coordinates. Configure the `ORS_API_KEY` GitHub Actions secret to geocode new addresses; the key is never sent to the browser.
 
+## GitHub Pages deployments
+
+The `main` branch workflow publishes the live site at the Pages root. The `Test` branch workflow publishes a separate preview under `/preview/`, leaving the root deployment and `main` branch unchanged. Open the preview by appending `/preview/` to the repository's Pages URL.
+
 ## Local development
 
 Serve this directory over HTTP (ES modules and the JSON assets do not work reliably from `file://`), for example:

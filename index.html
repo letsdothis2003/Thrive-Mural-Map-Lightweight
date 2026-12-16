@@ -14,6 +14,11 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Thrive Collective – Mural Map</title>
 
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+  <link rel="preconnect" href="https://docs.google.com" crossorigin />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="icon" href="ThriveCollective_BlackLogoHorizontal.png" type="image/png" sizes="any" />
 
   <!-- Leaflet & plugins CSS -->
@@ -23,8 +28,6 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" />
 
   <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Custom styles -->
@@ -135,9 +138,9 @@
 <div id="app">
 
   <!-- SIDEBAR -->
-  <aside id="sidebar" role="complementary" aria-label="Controls and filters">
+  <aside id="sidebar" class="mobile-sheet-collapsed" role="complementary" aria-label="Controls and filters">
 
-    <button type="button" class="mobile-sheet-handle" id="mobileSheetHandle" aria-label="Collapse controls panel" aria-controls="sidebar" aria-expanded="false"></button>
+    <button type="button" class="mobile-sheet-handle" id="mobileSheetHandle" aria-label="Swipe up to expand controls" aria-controls="sidebar" aria-expanded="false"></button>
 
     <button id="sidebarHideBtn" class="sidebar-hide-btn" aria-label="Hide sidebar" title="Hide sidebar">
       <span aria-hidden="true">&#8249;</span>
@@ -323,10 +326,10 @@
 </div><!-- end #app -->
 
 <!-- JS Libraries -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script defer src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script defer src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 
 <!-- Main app logic -->
 <script type="module" src="./map.js"></script>

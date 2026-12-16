@@ -1903,11 +1903,23 @@ a.dir-tab { text-decoration: none; }
     -webkit-overflow-scrolling: touch;
   }
 
+  #sidebar.mobile-sheet-collapsed {
+    height: 60px;
+    min-height: 60px;
+    max-height: 60px;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
   #sidebar:not(.hidden) {
     left: env(safe-area-inset-left);
     right: env(safe-area-inset-right);
     width: auto;
     border-radius: 20px 20px 0 0;
+  }
+
+  #sidebarShowTab {
+    display: none;
   }
 
   #sidebar.hidden {
@@ -1930,11 +1942,16 @@ a.dir-tab { text-decoration: none; }
     border: 0;
     border-radius: 20px 20px 0 0;
     background: var(--panel-bg);
+    color: inherit;
+    appearance: none;
     cursor: pointer;
     position: sticky;
     top: -8px;
     z-index: 12;
-    touch-action: manipulation;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
   }
 
   .mobile-sheet-handle::before {
@@ -1965,6 +1982,10 @@ a.dir-tab { text-decoration: none; }
     margin-left: 0;
   }
 
+  #sidebar .utility-panel {
+    padding: 14px;
+  }
+
   .location-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1990,8 +2011,17 @@ a.dir-tab { text-decoration: none; }
     font-size: 16px;
   }
 
+  .search-results-dropdown {
+    max-height: min(30dvh, 200px);
+  }
+
+  #sidebar .filter-group,
+  #sidebar .search-filter-grid {
+    gap: 12px;
+  }
+
   #sidebarShowTab {
-    bottom: max(12px, env(safe-area-inset-bottom));
+    display: none;
   }
 
   #map-loading,

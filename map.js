@@ -640,7 +640,18 @@ async function loadMuralsFromSheet() {
           setting: val(idxSetting),
           address: val(idxAddress),
           neighborhood: val(idxNeighborhood),
-          description: val(idxDescription)
+          description: val(idxDescription),
+          searchableText: [
+            nameValue,
+            val(idxSchool),
+            val(idxArtistNames),
+            val(idxDescription),
+            val(idxTheme),
+            val(idxAddress),
+            val(idxBorough),
+            val(idxYear),
+            val(idxNeighborhood)
+          ].join(" ").toLowerCase()
         };
       })
       .filter(m => {
@@ -1684,11 +1695,10 @@ function createCustomTourNearMe() {
 }
 
 function applyFilters() {
+  const searchLower = activeFilters.search.toLowerCase();
   let filtered = allMurals.filter(m => {
     if (activeFilters.search) {
-      const searchLower = activeFilters.search.toLowerCase();
-      const searchableText = `${m.name} ${m.school || ""} ${m.artist_names || ""} ${m.description || ""} ${m.theme || ""}`.toLowerCase();
-      if (!searchableText.includes(searchLower)) {
+      if (!m.searchableText.includes(searchLower)) {
         return false;
       }
     }
@@ -1925,7 +1935,7 @@ function setupSearch() {
     searchTimeout = setTimeout(() => {
       activeFilters.search = e.target.value;
       applyFilters();
-    }, 300);
+    }, 150);
   });
 }
 
@@ -1965,19 +1975,29 @@ function initLayoutControls() {
   const mq = window.matchMedia("(max-width: 768px)");
 
   function updateSidebarVisibility(isVisible) {
+    if (mq.matches) {
+      sidebar?.classList.remove("hidden");
+      sidebar?.classList.toggle("mobile-sheet-collapsed", !isVisible);
+      showTab?.classList.add("hidden");
+      showTab?.setAttribute("aria-expanded", String(isVisible));
+      mobileHandle?.setAttribute("aria-expanded", String(isVisible));
+      mobileHandle?.setAttribute(
+        "aria-label",
+        isVisible ? "Swipe down to collapse controls" : "Swipe up to expand controls"
+      );
+      body.classList.toggle("sidebar-open", isVisible);
+      return;
+    }
+
     if (isVisible) {
       sidebar?.classList.remove("hidden");
       showTab?.classList.add("hidden");
       showTab?.setAttribute("aria-expanded", "true");
-      mobileHandle?.setAttribute("aria-expanded", String(mq.matches));
-      mobileHandle?.setAttribute("aria-label", "Collapse controls panel");
       body.classList.add("sidebar-open");
     } else {
       sidebar?.classList.add("hidden");
       showTab?.classList.remove("hidden");
       showTab?.setAttribute("aria-expanded", "false");
-      mobileHandle?.setAttribute("aria-expanded", "false");
-      mobileHandle?.setAttribute("aria-label", "Expand controls panel");
       body.classList.remove("sidebar-open");
     }
   }
@@ -2009,9 +2029,37 @@ function initLayoutControls() {
     updateSidebarVisibility(true);
   });
 
-  mobileHandle?.addEventListener("click", () => {
-    if (mq.matches) updateSidebarVisibility(false);
-  });
+  if (mobileHandle) {
+    let startY = null;
+    let startPointerId = null;
+
+    mobileHandle.addEventListener("pointerdown", (event) => {
+      if (!mq.matches) return;
+      startY = event.clientY;
+      startPointerId = event.pointerId;
+      mobileHandle.setPointerCapture(event.pointerId);
+    });
+
+    mobileHandle.addEventListener("pointerup", (event) => {
+      if (!mq.matches || event.pointerId !== startPointerId || startY === null) return;
+      const deltaY = event.clientY - startY;
+      startY = null;
+      startPointerId = null;
+      if (Math.abs(deltaY) < 30) return;
+      updateSidebarVisibility(deltaY < 0);
+    });
+
+    mobileHandle.addEventListener("pointercancel", () => {
+      startY = null;
+      startPointerId = null;
+    });
+
+    mobileHandle.addEventListener("keydown", (event) => {
+      if (!mq.matches || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      updateSidebarVisibility(sidebar?.classList.contains("mobile-sheet-collapsed"));
+    });
+  }
 }
 
 function setupNearestControls() {

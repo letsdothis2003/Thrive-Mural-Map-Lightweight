@@ -25,4 +25,6 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`.
 
+On phones, swipe the bottom handle up to open the controls and down to collapse them; desktop sidebar controls are unchanged.
+
 The map uses OpenFreeMap's public Liberty style (OpenStreetMap data), NYC Planning GeoSearch, Nominatim, and OpenStreetMap routing servers. These services do not require API keys; Nominatim requests are rate-limited in the app. Map attribution is displayed on the map.

@@ -10,3 +10,6 @@ Thumbs.db
 node_modules/
 .vscode/
 .idea/
+__pycache__/
+*.py[cod]
+ThriveFullScrape_2026.csv

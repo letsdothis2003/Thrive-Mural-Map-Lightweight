@@ -1,71 +1,9 @@
-// Generated at build time by GitHub Actions — DO NOT commit production secrets to Git.
-const CONFIG = {
-  csvUrl: './ThriveFullScrape_2026.csv',
-
-  geocoding: {
-    primary: {
-      endpoint: null,
-      apiKey: '',
-      delayBetweenRequests: 1000
-    },
-    fallback: {
-      endpoint: 'https://nominatim.openstreetmap.org/search',
-      delayBetweenRequests: 1000
-    },
-    directParse: { enabled: true }
-  },
-
-  map: {
-    initialView: [40.7128, -74.0060], // NYC center
-    initialZoom: 11,
-    maxZoom: 19,
-    tileLayer: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-    tileAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  },
-
-  columns: {
-    name: 'mural_title',
-    siteName: 'site_name',
-    artist: 'artist_names',
-    studentsInvolved: 'students_involved',
-    description: 'tour_description',
-    year: 'year',
-    borough: 'borough',
-    neighborhood: 'neighborhood',
-    imageUrl: 'image_url',
-    detailUrl: 'detail_url',
-    streetAddress: 'street_address',
-    status: 'location',
-    latitude: 'latitude',
-    longitude: 'longitude'
-  },
-
-  skipRows: {
-    keywords: ['digital download', 'not murals', 'online stuff'],
-    emptyTitle: true
-  },
-
-  popup: {
-    maxWidth: 320,
-    maxHeight: 500,
-    descriptionTruncate: 0
-  },
-
-  marker: {
-    color: '#4CAF50',
-    borderColor: '#2E7D32',
-    highlightColor: '#81C784',
-    size: 32,
-    anchor: [16, 42],
-    popupAnchor: [0, -38]
-  },
-
-  legend: {
-    position: 'bottomright',
-    title: 'Thrive Murals'
-  }
+// Settings for the keyless mural map.
+export const MURAL_MAP_CONFIG = {
+  CSV_URL:
+    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQGG7nJALaHS51jJ7BEcfeu-MqPPoTXUo5hkJd1NE-tTn9W76gduRp5dPDoOEsQMFbd8LYm4Oq8-R9_/pub?output=csv",
+  DEFAULT_CENTER: { lat: 40.7128, lng: -74.006 },
+  DEFAULT_ZOOM: 11,
 };
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = CONFIG;
-}
+export const MURAL_TOURS = [];

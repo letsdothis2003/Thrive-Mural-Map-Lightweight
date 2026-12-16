@@ -1,6 +1,24 @@
-# Thrive-Mural-Map-Lightweight
+# Thrive Collective Mural Map
 
-## Mural data
+A static, keyless mural map built with vanilla JavaScript, Leaflet, and OpenStreetMap. It can be deployed directly to GitHub Pages or another static host.
 
-This is a lightweight version of the Thrive Collective Mural Map, as seen on their website showcasing it. This exists as a backup, just in case the Google Maps API powering the main one fails.
- 
+## Project layout
+
+- `index.html`, `map.js`, `config.js`, and `style.css` make up the browser app.
+- `scripts/geo.js` and `scripts/routing.js` provide address lookup and directions.
+- The map reads the published Google Sheets CSV configured in `config.js`; the deployment workflow downloads a temporary CSV to refresh coordinates and removes it before publishing.
+- `geocodes.json` contains cached mural coordinates. The browser also saves newly resolved addresses locally.
+- `City_Council_Districts.geojson` and `ThriveCollective_BlackLogoHorizontal.png` are map assets.
+- `scripts/` also contains the Python jobs used by `.github/workflows/deploy.yml` to sync the CSV and refresh coordinates. Configure the `ORS_API_KEY` GitHub Actions secret to geocode new addresses; the key is never sent to the browser.
+
+## Local development
+
+Serve this directory over HTTP (ES modules and the JSON assets do not work reliably from `file://`), for example:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
+
+The map uses OpenStreetMap tiles, NYC Planning GeoSearch, Nominatim, and OpenStreetMap routing servers. These services are free and do not require API keys; Nominatim requests are rate-limited in the app.

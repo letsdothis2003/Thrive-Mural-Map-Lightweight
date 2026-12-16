@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT / "ThriveFullScrape_2026.csv"
+CONFIG_PATH = ROOT / "config.js"
 REQUIRED_COLUMNS = {"mural_title", "borough", "latitude", "longitude"}
 LOCATION_COLUMNS = ("street_address", "latitude", "longitude")
 
@@ -59,6 +60,15 @@ def validate_csv(content):
     return text
 
 
+def configured_csv_url():
+    try:
+        config = CONFIG_PATH.read_text(encoding="utf-8")
+    except OSError as error:
+        raise SystemExit(f"Could not read the configured sheet URL: {error}") from error
+    match = re.search(r'\bCSV_URL\s*:\s*["\']([^"\']+)["\']', config)
+    return match.group(1).strip() if match else ""
+
+
 def valid_coordinate(value, coordinate_type):
     try:
         number = float(value)
@@ -70,8 +80,13 @@ def valid_coordinate(value, coordinate_type):
 
 def preserve_existing_location_data(text):
     reader = csv.DictReader(io.StringIO(text))
-    with OUTPUT_PATH.open(encoding="utf-8-sig", newline="") as csv_file:
-        existing_rows = csv.DictReader(csv_file)
+    existing_rows = []
+    existing_by_mural = {}
+    existing_by_title = {}
+    if OUTPUT_PATH.is_file():
+        with OUTPUT_PATH.open(encoding="utf-8-sig", newline="") as csv_file:
+            existing_rows = list(csv.DictReader(csv_file))
+    if existing_rows:
         existing_by_mural = {
             (row.get("mural_title", "").strip(), row.get("site_name", "").strip()): row
             for row in existing_rows
@@ -109,15 +124,14 @@ def main():
         os.environ.get("SHEET_LINK", "").strip()
         or os.environ.get("SHEETS_LINK", "").strip()
         or os.environ.get("SHEETS_LINK_FALLBACK", "").strip()
+        or configured_csv_url()
     )
     if not link:
-        print("No Sheets link configured; keeping the checked-in CSV.", file=sys.stderr)
-        return 0
+        raise SystemExit("No Google Sheets CSV URL is configured")
 
     export_url = export_csv_url(link)
     if not export_url:
-        print("Sheets link is not a recognized Google Sheets URL; keeping the checked-in CSV.", file=sys.stderr)
-        return 0
+        raise SystemExit("Configured URL is not a recognized Google Sheets URL")
 
     try:
         request = Request(export_url, headers={"User-Agent": "ThriveMuralMap/1.0"})
@@ -128,9 +142,8 @@ def main():
         OUTPUT_PATH.write_text(text, encoding="utf-8")
         print("Updated mural CSV from Google Sheets.")
         return 0
-    except Exception as error:
-        print(f"Could not use Google Sheets CSV; keeping the checked-in CSV: {error}", file=sys.stderr)
-        return 0
+    except (OSError, ValueError, csv.Error) as error:
+        raise SystemExit(f"Could not download or validate the Google Sheets CSV: {error}") from error
 
 
 if __name__ == "__main__":

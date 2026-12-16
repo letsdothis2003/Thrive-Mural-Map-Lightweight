@@ -2,8 +2,7 @@
   ============================================================
   THRIVE COLLECTIVE – MURAL MAP
   ============================================================
-  Self-contained static site. Works on GitHub Pages, Netlify,
-  Vercel static, or opened directly from the file system.
+  Static site for GitHub Pages, Netlify, Vercel, or a local HTTP server.
   ============================================================
 -->
 <!DOCTYPE html>
@@ -21,7 +20,6 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -208,6 +206,13 @@
         <button id="clearAllFiltersBtn" class="ghost-btn" style="width:100%; margin-top:5px;">Clear All Filters</button>
       </div>
 
+      <div class="filter-group" style="margin-top:15px; border-top:1px solid var(--panel-border); padding-top:15px;">
+        <label style="display:flex; align-items:center; cursor:pointer; color:var(--text-main);">
+          <input type="checkbox" id="toggleDistricts" checked style="margin-right:10px; width:18px; height:18px;" />
+          Show Council Districts
+        </label>
+      </div>
+
       <!-- Narrator toggle -->
       <div class="filter-group" style="margin-top:10px;">
         <label style="display:flex; align-items:center; cursor:pointer; color:var(--text-main); text-transform:uppercase; letter-spacing:0.02em;">
@@ -233,8 +238,8 @@
             <select id="boroughFilter" class="filter-select"><option value="">All Boroughs</option></select>
           </div>
           <div class="filter-group">
-            <label for="siteFilter">School / Site</label>
-            <select id="siteFilter" class="filter-select"><option value="">All Sites</option></select>
+            <label for="schoolsFilter">School / Site</label>
+            <select id="schoolsFilter" class="filter-select"><option value="">All Sites</option></select>
           </div>
           <div class="filter-group">
             <label for="yearFilter">Year</label>
@@ -247,6 +252,10 @@
               <option value="interior">Interior</option>
               <option value="exterior">Exterior</option>
             </select>
+          </div>
+          <div class="filter-group">
+            <label for="toursFilter">Tour</label>
+            <select id="toursFilter" class="filter-select"><option value="">All Tours</option></select>
           </div>
         </div>
       </div>
@@ -273,6 +282,20 @@
       <div id="featuredMuralsList" role="list"></div>
     </section>
 
+    <!-- CURATED TOURS -->
+    <section class="tours-panel" aria-label="Curated tours">
+      <div>
+        <button id="toggleCuratedToursBtn" class="view-all-btn" style="width:100%; text-align:left; padding:10px 0; display:flex; justify-content:space-between; align-items:center; text-decoration:none; font-weight:600; color:var(--heading-color); text-transform:uppercase; font-size:13px; letter-spacing:0.5px;">
+          <span>Curated Tour</span>
+          <span id="toggleCuratedToursIcon" aria-hidden="true">+</span>
+        </button>
+        <div id="curatedToursContainer" style="display:none; flex-direction:column; gap:20px;">
+          <p class="tours-panel-subtitle">Create a local route near you, or choose a curated tour.</p>
+          <div id="tourCards" class="tour-card-grid"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Footer -->
     <footer style="border-top:1px solid var(--panel-border); padding-top:12px; margin-top:8px; font-size:10px; color:var(--text-muted); text-align:center;">
       Map &copy; OpenStreetMap contributors
@@ -294,25 +317,10 @@
 
   <!-- MAP CONTAINER -->
   <main id="map-container" role="main" aria-label="Interactive map">
-    <div id="map">
-      <div id="map-loading" aria-live="polite">Loading murals...</div>
-      <div id="map-error" class="hidden" role="alert"></div>
-    </div>
+    <div id="map"></div>
+    <div id="map-loading" aria-live="polite">Loading murals...</div>
+    <div id="map-error" class="hidden" role="alert"></div>
   </main>
-
-  <!-- TOUR ITINERARY -->
-  <div id="tourItinerary" role="dialog" aria-label="Tour itinerary" aria-modal="true">
-    <div class="tour-header">
-      <h3 id="tourTitle">Mural Tour</h3>
-      <button id="endTourBtn" aria-label="End tour">End Tour</button>
-    </div>
-    <div class="tour-stops" id="tourStopsList" role="list"></div>
-    <div class="tour-nav">
-      <button id="tourPrevBtn" class="secondary" aria-label="Previous stop">Previous</button>
-      <button id="tourNextBtn" aria-label="Next stop">Next</button>
-      <button id="tourRouteBtn" class="secondary" aria-label="Show route on map">Show Route</button>
-    </div>
-  </div>
 
   <!-- SIDEBAR SHOW TAB -->
   <button id="sidebarShowTab" class="sidebar-show-tab hidden" aria-label="Show sidebar" aria-expanded="false" title="Show sidebar">
@@ -324,89 +332,12 @@
 
 </div><!-- end #app -->
 
-<!-- ============================================================
-CONFIG
-To update the data source or API key, edit the values below.
-============================================================ -->
-<script>
-  const CONFIG = {
-    csvUrl: './ThriveFullScrape_2026.csv',
-
-    geocoding: {
-      // No backend available in standalone mode — uses ORS + Nominatim directly from browser.
-      backendEndpoint: null,
-      primary: {
-        endpoint: null,
-        apiKey: '',
-        delayBetweenRequests: 1000
-      },
-      fallback: {
-        endpoint: 'https://nominatim.openstreetmap.org/search',
-        delayBetweenRequests: 1000
-      },
-      directParse: { enabled: true }
-    },
-
-    map: {
-      initialView: [40.7128, -74.0060],
-      initialZoom: 11,
-      maxZoom: 19,
-      tileLayer: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-      tileAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    },
-
-    columns: {
-      name: 'mural_title',
-      siteName: 'site_name',
-      artist: 'artist_names',
-      studentsInvolved: 'students_involved',
-      description: 'tour_description',
-      year: 'year',
-      borough: 'borough',
-      neighborhood: 'neighborhood',
-      imageUrl: 'image_url',
-      detailUrl: 'detail_url',
-      streetAddress: 'street_address',
-      status: 'location',
-      latitude: 'latitude',
-      longitude: 'longitude'
-    },
-
-    skipRows: {
-      keywords: ['digital download', 'not murals', 'online stuff'],
-      emptyTitle: true
-    },
-
-    popup: {
-      maxWidth: 320,
-      maxHeight: 500,
-      descriptionTruncate: 0
-    },
-
-    marker: {
-      color: '#4CAF50',
-      borderColor: '#2E7D32',
-      highlightColor: '#81C784',
-      size: 32,
-      anchor: [16, 42],
-      popupAnchor: [0, -38]
-    },
-
-    legend: {
-      position: 'bottomright',
-      title: 'Thrive Murals'
-    }
-  };
-</script>
-
 <!-- JS Libraries -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
 
 <!-- Main app logic -->
-<script src="map.js"></script>
+<script type="module" src="./map.js"></script>
 
 </body>
 </html>

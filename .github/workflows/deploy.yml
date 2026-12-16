@@ -1,12 +1,13 @@
 name: Deploy to GitHub Pages
 
+# Refresh the public deployment on pushes and every 15 minutes.
 on:
   push:
     branches: [ main ]
   schedule:
     - cron: '*/15 * * * *'
 
-# Grant write permissions so github-actions[bot] can push to the gh-pages branch
+# The Pages action publishes by pushing to the gh-pages branch.
 permissions:
   contents: write
 
@@ -15,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Update mural data and cached coordinates before publishing the site.
   build-and-deploy:
     runs-on: ubuntu-latest
 

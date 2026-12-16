@@ -16,6 +16,7 @@ LOCATION_COLUMNS = ("street_address", "latitude", "longitude")
 
 
 def export_csv_url(link):
+    """Convert supported Google Sheets links into downloadable CSV export URLs."""
     link = link.strip()
     if not link:
         return None
@@ -49,6 +50,7 @@ def export_csv_url(link):
 
 
 def validate_csv(content):
+    """Decode a downloaded sheet and reject missing columns or an empty data table."""
     text = content.decode("utf-8-sig")
     reader = csv.DictReader(io.StringIO(text))
     columns = set(reader.fieldnames or [])
@@ -61,6 +63,7 @@ def validate_csv(content):
 
 
 def configured_csv_url():
+    """Read the public CSV URL from config.js when no workflow variable is set."""
     try:
         config = CONFIG_PATH.read_text(encoding="utf-8")
     except OSError as error:
@@ -70,6 +73,7 @@ def configured_csv_url():
 
 
 def valid_coordinate(value, coordinate_type):
+    """Check coordinate bounds and reject zero values used as missing-data placeholders."""
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -79,6 +83,7 @@ def valid_coordinate(value, coordinate_type):
 
 
 def preserve_existing_location_data(text):
+    """Keep hand-maintained addresses and coordinates when refreshing sheet rows."""
     reader = csv.DictReader(io.StringIO(text))
     existing_rows = []
     existing_by_mural = {}
@@ -120,6 +125,7 @@ def preserve_existing_location_data(text):
 
 
 def main():
+    """Download, validate, and save the current mural sheet for the geocoding job."""
     link = (
         os.environ.get("SHEET_LINK", "").strip()
         or os.environ.get("SHEETS_LINK", "").strip()

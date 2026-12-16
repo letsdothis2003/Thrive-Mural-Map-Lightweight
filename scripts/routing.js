@@ -1,4 +1,5 @@
 // Free, keyless directions from the OpenStreetMap routing servers (OSRM).
+// Keep each travel mode's server, profile, and map-tab icon together.
 const SERVERS = {
   WALKING: { server: "routed-foot", profile: "foot", icon: "🚶" },
   BICYCLING: { server: "routed-bike", profile: "bike", icon: "🚲" },
@@ -11,6 +12,7 @@ export function formatDuration(seconds) {
   return `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
 }
 
+// Show short walking distances in feet and longer trips in miles.
 export function formatRouteDistance(meters) {
   const miles = meters / 1609.344;
   if (miles < 0.1) return `${Math.round(meters * 3.28084)} ft`;
@@ -23,6 +25,7 @@ function compass(bearing) {
   return names[Math.round(bearing / 45) % 8] ?? "out";
 }
 
+// Turn OSRM maneuver metadata into concise, visitor-friendly directions.
 export function describeStep(step, isFinal) {
   const maneuver = step.maneuver ?? {};
   const modifier = maneuver.modifier ?? "";
@@ -92,6 +95,7 @@ export function normalizeRoute(route, mode) {
   };
 }
 
+// Reuse in-flight and completed routes by travel mode and exact waypoint sequence.
 const routeCache = new Map();
 
 /** Routes through the given points in order. Resolves to null when no route exists. */

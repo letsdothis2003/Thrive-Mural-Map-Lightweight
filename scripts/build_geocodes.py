@@ -19,10 +19,12 @@ REQUEST_INTERVAL = 1.6
 
 
 def address_key(address):
+    """Create the same normalized address key used by the browser cache."""
     return re.sub(r"[^a-z0-9]+", "_", address.strip().lower()).strip("_")
 
 
 def load_coordinates(path):
+    """Load a versioned coordinate file; treat missing or invalid files as empty."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if data.get("version") == 1 and isinstance(data.get("coordinates"), dict):
@@ -33,6 +35,7 @@ def load_coordinates(path):
 
 
 def valid_coordinates(value):
+    """Return whether a mapping contains latitude and longitude within earth bounds."""
     if not isinstance(value, dict):
         return False
     try:
@@ -44,6 +47,7 @@ def valid_coordinates(value):
 
 
 def parse_lat_lng(text):
+    """Parse an address-cell value that already contains a latitude/longitude pair."""
     match = re.match(
         r"^(-?\d{1,3}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)$",
         (text or "").strip(),
@@ -55,6 +59,7 @@ def parse_lat_lng(text):
 
 
 def geocode(address, api_key):
+    """Resolve one address through OpenRouteService and return its first point."""
     query = urlencode({"api_key": api_key, "text": address, "size": 1})
     request = Request(
         GEOCODE_URL + "?" + query,
@@ -72,6 +77,7 @@ def geocode(address, api_key):
 
 
 def main():
+    """Merge CSV coordinates and cached results, geocode misses, and write the app cache."""
     if not CSV_PATH.is_file():
         raise SystemExit("Mural CSV not found: " + str(CSV_PATH))
 

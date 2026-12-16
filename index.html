@@ -180,8 +180,8 @@
           <span class="info-tip" data-tip="Exterior: Public murals. Interior: Inside buildings. Any: Mixed tour." aria-label="Help">(?)</span>
         </label>
         <select id="customTourSetting" class="filter-select">
-          <option value="exterior" selected>Exterior Only</option>
-          <option value="any">Both Exterior + Interior</option>
+          <option value="exterior">Exterior Only</option>
+          <option value="any" selected>Both Exterior + Interior</option>
           <option value="interior">Interior Only</option>
         </select>
       </div>
@@ -233,6 +233,7 @@
           </div>
           <button id="surpriseMeBtn" class="surprise-btn" title="Go to a random mural">Surprise Me</button>
         </div>
+        <!-- map.js fills this list with matching murals as the visitor types. -->
         <div id="searchResults" class="search-results-dropdown"></div>
         <div class="search-filter-grid" aria-label="Filter murals">
           <div class="filter-group">

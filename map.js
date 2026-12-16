@@ -24,6 +24,7 @@ L.Layer.include({
   },
 });
 
+// Shared app state: source murals, active filters, visible layers, and visitor selections.
 let map;
 let markers = [];
 let infoWindow;
@@ -205,6 +206,7 @@ function groupByLocation(murals) {
   return Array.from(locationMap.values());
 }
 
+// Curated tours are built from configured criteria, with duplicate mural locations collapsed.
 function selectStopsForTour(definition) {
   const candidates = selectAllMatchingMurals(definition);
   const uniqueLocationStops = groupByLocation(candidates);
@@ -216,6 +218,7 @@ function selectStopsForTour(definition) {
   return uniqueLocationStops;
 }
 
+// Build the sidebar tour list and lookup table used by map filters and itineraries.
 function buildCuratedTours() {
   curatedTours = [];
   curatedTourStops = new Map();
@@ -374,6 +377,7 @@ function renderTourCards() {
 }
 
 function orderStopsForTour(stops) {
+  // Start in the north, then repeatedly choose the closest remaining stop for a simple route.
   if (stops.length <= 1) return stops;
 
   const sortedByLat = [...stops].sort((a, b) => b.lat - a.lat);
@@ -426,6 +430,7 @@ function updateTourPolyline() {
 
   const color = entry.definition.color || "#3b82f6";
 
+  // Use only visible tour stops so the line and stop numbers match current filters.
   const visibleUids = new Set(currentVisibleMurals.map(m => m.uid));
   const filteredStops = entry.stops.filter(stop => visibleUids.has(stop.uid));
 
@@ -471,6 +476,7 @@ function showError(show, message) {
 }
 
 function parseCSV(text) {
+  // Walk the CSV character by character so commas and newlines inside quoted cells stay intact.
   const rows = [];
   let current = "";
   let row = [];
@@ -665,6 +671,7 @@ async function loadMuralsFromSheet() {
   }
 }
 
+// Build compact DOM elements used for mural, tour, and cluster markers.
 function createMarkerElement(type = 'marker-dot', color, label) {
   if (typeof type === 'string' && type.trim().startsWith('<')) {
     const wrapper = document.createElement('div');
@@ -703,6 +710,7 @@ function createNumberedMarkerContent(number, color = "#22c55e") {
   return createMarkerElement('marker-number', color, number);
 }
 
+// Replace visible markers, offsetting overlapping points and wiring popup clicks.
 function createMarkers(murals) {
   markers.forEach(marker => marker.setMap(null));
   markers = [];
@@ -812,6 +820,7 @@ function updateClusterer() {
   map.addLayer(clusterer);
 }
 
+// Record mural visits for the Recently Viewed sidebar and restore them on later visits.
 function addToRecents(mural) {
   if (!mural || !mural.uid) return;
   muralHistory = muralHistory.filter(m => m.uid !== mural.uid);
@@ -913,6 +922,7 @@ function showToast(message) {
   }, 3000);
 }
 
+// Save or remove a mural in browser storage, then refresh the Saved Murals list.
 function toggleSaveMural(mural) {
   if (!mural || !mural.uid) {
     console.error('Invalid mural for save operation');
@@ -1032,6 +1042,7 @@ function renderSavedMurals() {
   container.appendChild(fragment);
 }
 
+// Attach popup actions for image navigation, saving, directions, and address labels.
 function setupMuralPopupContentListeners(mural, popupId, isMobile) {
   let containerEl = isMobile ? mobileMuralModal : infoWindow.getContent();
 
@@ -1153,6 +1164,7 @@ function setupMuralPopupContentListeners(mural, popupId, isMobile) {
   }
 }
 
+// The mobile popup is a separate bottom sheet so it can fill the narrow screen cleanly.
 function openMobileMuralPopup(htmlContent) {
   if (!mobileMuralModal) {
     mobileMuralModalOverlay = document.createElement('div');
@@ -1180,6 +1192,7 @@ function closeMobileMuralPopup() {
   }
 }
 
+// Build mural details and show them in a map popup or the mobile bottom sheet.
 function showMuralPopup(markerOrMural) {
   const m = markerOrMural.mural || markerOrMural;
   const anchor = markerOrMural.mural ? markerOrMural : null;
@@ -1418,6 +1431,7 @@ function showMuralPopup(markerOrMural) {
   }, 100);
 }
 
+// Render the selected tour's ordered stops and connect its navigation controls.
 function renderTourItinerary() {
   const container = document.getElementById("tourCards");
   const subtitle = document.querySelector(".tours-panel-subtitle");
@@ -1553,7 +1567,7 @@ function refreshCustomTourIfActive() {
   const limitEl = document.getElementById('customTourLimit');
   if (!settingEl || !radiusEl || !limitEl) return;
 
-  const selectedSetting = settingEl.value || 'exterior';
+  const selectedSetting = settingEl.value || 'any';
   const radiusMiles = Number(radiusEl.value) || 1;
   const limitStops = Number(limitEl.value) || 6;
   const radiusMeters = Math.max(0.5, radiusMiles) * 1609.344;
@@ -1589,8 +1603,8 @@ function refreshCustomTourIfActive() {
   }
 }
 
-function getNearbyTourStops(origin, radiusMeters, limit = 6, selectedSetting = 'exterior') {
-  const normalizedSetting = (selectedSetting || 'exterior').toLowerCase();
+function getNearbyTourStops(origin, radiusMeters, limit = 6, selectedSetting = 'any') {
+  const normalizedSetting = (selectedSetting || 'any').toLowerCase();
 
   const nearby = allMurals
     .filter(m => m.lat !== null && m.lng !== null)
@@ -1630,6 +1644,7 @@ function getNearbyTourStops(origin, radiusMeters, limit = 6, selectedSetting = '
   };
 }
 
+// Build a visitor-specific tour from nearby, unique mural locations.
 function createCustomTourNearMe() {
   if (!userLocation) {
     alert("Please set your location first using the search bar or GPS button.");
@@ -1645,7 +1660,7 @@ function createCustomTourNearMe() {
   const settingEl = document.getElementById('customTourSetting');
   const radiusEl = document.getElementById('customTourRadius');
   const limitEl = document.getElementById('customTourLimit');
-  const selectedSetting = settingEl ? settingEl.value : 'exterior';
+  const selectedSetting = settingEl ? settingEl.value : 'any';
   const radiusMiles = radiusEl ? Number(radiusEl.value) : 1;
   const limitStops = limitEl ? Number(limitEl.value) : 6;
   const radiusMeters = Math.max(0.5, radiusMiles) * 1609.344;
@@ -1694,6 +1709,7 @@ function createCustomTourNearMe() {
   if (container) container.scrollIntoView({ behavior: 'smooth' });
 }
 
+// Combine text, dropdown, tour, and sampling filters before rebuilding map layers.
 function applyFilters() {
   const searchLower = activeFilters.search.toLowerCase();
   let filtered = allMurals.filter(m => {
@@ -1764,6 +1780,7 @@ function applyFilters() {
   }
 }
 
+// Populate filter menus from loaded mural data and preserve the current selections.
 function populateFilters() {
   const years = new Set();
   const schools = new Set();
@@ -1933,6 +1950,7 @@ function setupSearch() {
 
   let searchTimeout;
 
+  // Keep the dropdown and its accessible expanded state synchronized.
   function hideSearchResults() {
     if (!searchResults) return;
     searchResults.classList.remove("visible");
@@ -1940,6 +1958,7 @@ function setupSearch() {
     searchInput.setAttribute("aria-expanded", "false");
   }
 
+  // Build suggestions with text nodes so spreadsheet content is never interpreted as HTML.
   function renderSearchResults(query) {
     if (!searchResults) return;
     const searchTerm = query.trim().toLowerCase();
@@ -2022,6 +2041,7 @@ function setupSearch() {
   });
 }
 
+// Bind the map sampling slider; other filter controls are initialized separately.
 function setupMuralView() {
   const slider = document.getElementById("muralViewSlider");
   const label = document.getElementById("muralViewLabel");
@@ -2160,7 +2180,7 @@ function updateCustomTourSummary() {
 
   const radiusMiles = Number(radiusEl.value) || 1;
   const limitStops = Number(limitEl.value) || 6;
-  const selectedSetting = settingEl.value || 'exterior';
+  const selectedSetting = settingEl.value || 'any';
 
   if (!userLocation) {
     summary.textContent = 'Set your location first to preview local tour stops.';
@@ -2216,6 +2236,7 @@ function setLocateButtonState(isLoading) {
   locateBtn.textContent = isLoading ? "Locating…" : "Find Murals Near Me";
 }
 
+// Request and display the visitor's location, then refresh nearby-mural results.
 function requestUserLocation() {
   if (!navigator.geolocation) {
     renderNearestList([], "Geolocation is not supported in this browser.");
@@ -2334,6 +2355,7 @@ function findNearestMurals(limit = 4) {
     .slice(0, limit);
 }
 
+// Center the map on a mural and open its detail popup, whether or not its marker is visible.
 function focusOnMuralByUid(uid) {
   if (searchInfoWindow) searchInfoWindow.close();
 
@@ -2477,6 +2499,7 @@ function addFullscreenControl(position) {
   document.addEventListener('fullscreenchange', () => map.invalidateSize());
 }
 
+// Load mural records, initialize the map and bind controls after the spreadsheet arrives.
 async function initMap() {
   try {
     setupNearestControls();
@@ -2623,7 +2646,7 @@ async function initMap() {
   }
 }
 
-// Directions Panel Functions (abbreviated for brevity - keep your existing implementations)
+// Direction requests, the floating panel, and the currently selected travel mode.
 let directionsPanel = null;
 let activeModeTab = 'WALKING';
 let directionsRequestId = 0;
@@ -2763,6 +2786,7 @@ function _makeElementDraggable(el, handle) {
   }
 }
 
+// Create the draggable panel shared by single-mural and multi-stop directions.
 function _buildDirectionsPanel(label, destLat, destLng, isTour = false) {
   if (directionsPanel) {
     directionsPanel.remove();
@@ -3165,6 +3189,7 @@ window._selectRoute = function(routeIdx) {
   itinerary.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 
+// Display each route leg as readable steps with its origin and destination.
 function _buildItinerary(route, modeKey, color) {
   const leg = route.legs[0];
   const wrap = document.createElement('div');
@@ -3335,6 +3360,7 @@ function setupAddressSuggestions(input, onPick) {
   input.addEventListener('blur', () => setTimeout(hide, 150));
 }
 
+// Wire address autocomplete, geocoding, GPS, and the visitor-location reset control.
 function setupManualLocationSearch() {
   const addressInput = document.getElementById('manual-address-input');
   const startBtn = document.getElementById('start-search-btn');
@@ -3494,6 +3520,7 @@ function setupManualLocationSearch() {
   }
 }
 
+// Keep the user's selected light/dark theme in browser storage.
 function setupThemeToggle() {
   const toggleBtn = document.getElementById('themeToggle');
   const toggleText = document.getElementById('themeToggleText');
@@ -3509,6 +3536,7 @@ function setupThemeToggle() {
   });
 }
 
+// Persist narrator opt-in and stop current speech when narration is disabled.
 function setupNarratorToggle() {
   const toggle = document.getElementById('enableNarrator');
   if (!toggle) return;
@@ -3616,6 +3644,7 @@ function setupCuratedToursToggle() {
 
 let started = false;
 
+// Public startup entry point; the guard prevents duplicate listeners and map instances.
 export function startMuralMap() {
   if (started) return;
   started = true;

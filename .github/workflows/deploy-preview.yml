@@ -1,5 +1,6 @@
 name: Deploy Test Preview
 
+# Publish Test-branch changes only to the /preview/ path on GitHub Pages.
 on:
   push:
     branches: [Test]
@@ -13,6 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Leave the root deployment untouched while updating the preview directory.
   deploy-preview:
     if: github.ref == 'refs/heads/Test'
     runs-on: ubuntu-latest

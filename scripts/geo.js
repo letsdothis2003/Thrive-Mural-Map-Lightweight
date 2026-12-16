@@ -6,6 +6,7 @@ const STORAGE_KEY = "mural_address_coords_v2";
 const RETRY_FAILED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 const NYC = { south: 40.4, north: 41.0, west: -74.3, east: -73.6 };
 
+// Load the generated offline coordinate cache once so map startup can avoid repeat lookups.
 let bundledCoordinates = {};
 try {
   const response = await fetch("./geocodes.json");
@@ -23,10 +24,12 @@ function insideNyc(point) {
   return point.lat > NYC.south && point.lat < NYC.north && point.lng > NYC.west && point.lng < NYC.east;
 }
 
+// Remove country suffixes that add clutter to labels shown in the interface.
 function tidyLabel(label) {
   return label.replace(/, USA$/, "").replace(/, United States$/, "");
 }
 
+// Convert a GeoJSON point (longitude, latitude) into the app's coordinate shape.
 function featureToPlace(feature) {
   const coords = feature?.geometry?.coordinates;
   if (!coords) return null;
@@ -39,6 +42,7 @@ async function getJson(url, signal) {
   return response.json();
 }
 
+// Serialize Nominatim calls to respect its public-service rate limit.
 let nominatimQueue = Promise.resolve();
 function nominatim(path) {
   const run = nominatimQueue.then(() => getJson(`${NOMINATIM}${path}`));
@@ -60,6 +64,7 @@ async function nominatimSearch(query, nycOnly) {
   return { lat: Number(first.lat), lng: Number(first.lon), label: tidyLabel(first.display_name) };
 }
 
+// Prefer the NYC-specific geocoder and reject results outside the map's target area.
 async function geosearch(query) {
   const data = await getJson(`${GEOSEARCH}/search?size=1&text=${encodeURIComponent(query)}`);
   const place = featureToPlace(data.features?.[0]);
@@ -72,6 +77,7 @@ export function parseCoordinates(text) {
   return { lat: Number(match[1]), lng: Number(match[2]) };
 }
 
+// Normalize addresses so cached geocodes can be matched consistently.
 export function addressKey(address) {
   return address.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 }
@@ -85,6 +91,7 @@ function readStored() {
   }
 }
 
+// Persist successful and recently failed lookups without breaking private-browsing sessions.
 function writeStored(entries) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));

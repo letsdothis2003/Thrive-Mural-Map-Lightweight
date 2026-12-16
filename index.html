@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -136,7 +137,7 @@
   <!-- SIDEBAR -->
   <aside id="sidebar" role="complementary" aria-label="Controls and filters">
 
-    <div class="mobile-sheet-handle" id="mobileSheetHandle" role="button" aria-label="Toggle panel" aria-controls="sidebar" tabindex="0"></div>
+    <button type="button" class="mobile-sheet-handle" id="mobileSheetHandle" aria-label="Collapse controls panel" aria-controls="sidebar" aria-expanded="false"></button>
 
     <button id="sidebarHideBtn" class="sidebar-hide-btn" aria-label="Hide sidebar" title="Hide sidebar">
       <span aria-hidden="true">&#8249;</span>
@@ -206,13 +207,6 @@
         <button id="clearAllFiltersBtn" class="ghost-btn" style="width:100%; margin-top:5px;">Clear All Filters</button>
       </div>
 
-      <div class="filter-group" style="margin-top:15px; border-top:1px solid var(--panel-border); padding-top:15px;">
-        <label style="display:flex; align-items:center; cursor:pointer; color:var(--text-main);">
-          <input type="checkbox" id="toggleDistricts" checked style="margin-right:10px; width:18px; height:18px;" />
-          Show Council Districts
-        </label>
-      </div>
-
       <!-- Narrator toggle -->
       <div class="filter-group" style="margin-top:10px;">
         <label style="display:flex; align-items:center; cursor:pointer; color:var(--text-main); text-transform:uppercase; letter-spacing:0.02em;">
@@ -252,10 +246,6 @@
               <option value="interior">Interior</option>
               <option value="exterior">Exterior</option>
             </select>
-          </div>
-          <div class="filter-group">
-            <label for="toursFilter">Tour</label>
-            <select id="toursFilter" class="filter-select"><option value="">All Tours</option></select>
           </div>
         </div>
       </div>
@@ -335,6 +325,8 @@
 <!-- JS Libraries -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
 
 <!-- Main app logic -->
 <script type="module" src="./map.js"></script>

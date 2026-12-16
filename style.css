@@ -307,6 +307,10 @@ html.fullscreen-active .toast {
   transition: transform 0.3s ease, opacity 0.3s ease;
 }
 
+.mobile-sheet-handle {
+  display: none;
+}
+
 #sidebar.hidden {
   opacity: 0;
   pointer-events: none;
@@ -1875,3 +1879,123 @@ html:not(.light-mode) #map .leaflet-control {
 .pac-container[hidden] { display: none; }
 .pac-item:first-child { border-top: none; }
 a.dir-tab { text-decoration: none; }
+
+@media (max-width: 768px) {
+  #app {
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  #sidebar {
+    top: auto;
+    bottom: 0;
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    width: auto;
+    max-height: calc(100vh - env(safe-area-inset-top) - 8px);
+    max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - 8px));
+    padding: 8px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    gap: 16px;
+    border-radius: 20px 20px 0 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #sidebar:not(.hidden) {
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    width: auto;
+    border-radius: 20px 20px 0 0;
+  }
+
+  #sidebar.hidden {
+    transform: translateY(calc(100% + env(safe-area-inset-bottom) + 24px));
+  }
+
+  #sidebar .sidebar-hide-btn {
+    display: none;
+  }
+
+  .mobile-sheet-handle {
+    display: flex;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: calc(100% + 32px);
+    margin: -8px -16px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    background: var(--panel-bg);
+    cursor: pointer;
+    position: sticky;
+    top: -8px;
+    z-index: 12;
+    touch-action: manipulation;
+  }
+
+  .mobile-sheet-handle::before {
+    content: "";
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--text-muted);
+  }
+
+  .mobile-sheet-handle:focus-visible {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: -4px;
+  }
+
+  #sidebar .sidebar-header {
+    gap: 8px;
+    margin: 0;
+    padding: 0 0 4px;
+  }
+
+  #sidebar .sidebar-header .logo {
+    max-width: min(42vw, 150px);
+  }
+
+  #sidebar .theme-toggle {
+    min-height: 44px;
+    margin-left: 0;
+  }
+
+  .location-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .location-actions .primary-btn {
+    grid-column: 1 / -1;
+  }
+
+  .location-actions .primary-btn,
+  .location-actions .ghost-btn,
+  .theme-toggle,
+  .view-all-btn,
+  .custom-tour-header-btn {
+    min-height: 46px;
+  }
+
+  .filter-select,
+  .address-input,
+  #searchInput {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  #sidebarShowTab {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  #map-loading,
+  #map-error {
+    top: max(12px, env(safe-area-inset-top));
+  }
+}

@@ -14,7 +14,6 @@ import { fetchRoutes } from "./scripts/routing.js";
 
 const L = window.L;
 const MarkerClusterGroup = L.MarkerClusterGroup;
-const districtsAsset = { url: "./City_Council_Districts.geojson" };
 
 // Lets every map layer be shown or hidden with layer.setMap(map | null).
 L.Layer.include({
@@ -49,18 +48,16 @@ let searchInfoWindow = null;
 let searchConnectionLines = [];
 let curatedTourStops = new Map();
 let activeTourPolyline = null;
-let modalData = { schools: [], boroughs: [], tours: [] };
+let modalData = { schools: [], boroughs: [] };
 let modalListenersBound = false;
 let tourStopNumbers = new Map();
 let tourMarkers = [];
-let districtLabels = [];
 let activeTourDefinition = null;
 let activeTourCursor = 0;
 let activeTourOrderedStops = [];
 let zoomTimeout;
 let lastZoomLevel = null;
 let directionsRenderer = null; // kept for older call sites; routes are drawn as routeRenderers
-let districtLayer = null;
 let routeRenderers = [];
 let muralHistory = JSON.parse(localStorage.getItem('mural_history') || '[]');
 let savedMurals = [];
@@ -115,7 +112,6 @@ const DEFAULT_CENTER = CONFIG.DEFAULT_CENTER || { lat: 40.7128, lng: -74.006 };
 const DEFAULT_ZOOM = CONFIG.DEFAULT_ZOOM || 11;
 const TOUR_DEFINITIONS = MURAL_TOURS;
 const CURATED_TOUR_PREFIX = "curated:";
-const DATA_TOUR_PREFIX = "data:";
 const LOCATION_OPTIONS = {
   enableHighAccuracy: true,
   timeout: 10000,
@@ -612,7 +608,6 @@ async function loadMuralsFromSheet() {
     const idxImageUrl = getColumnIndex(header, ["image_url", "image_urls", "thumbnail_url"]);
     const idxArtistNames = getColumnIndex(header, ["artist_names", "artists"]);
     const idxTheme = getColumnIndex(header, ["theme", "tags"]);
-    const idxTourId = getColumnIndex(header, ["tour_id", "tour"]);
     const idxStudents = getColumnIndex(header, ["students_involved", "students"]);
     const idxAddress = getColumnIndex(header, ["address", "street_address", "location_address"]);
     const idxSetting = getColumnIndex(header, ["location", "setting", "location_type", "interior_exterior", "placement"]);
@@ -641,7 +636,6 @@ async function loadMuralsFromSheet() {
           image_url: val(idxImageUrl),
           artist_names: val(idxArtistNames),
           theme: val(idxTheme),
-          tour_id: val(idxTourId),
           students_involved: val(idxStudents),
           setting: val(idxSetting),
           address: val(idxAddress),
@@ -1725,17 +1719,10 @@ function applyFilters() {
     }
 
     if (activeFilters.tour !== null) {
-      if (activeFilters.tour.startsWith(CURATED_TOUR_PREFIX)) {
-        const tourId = activeFilters.tour.replace(CURATED_TOUR_PREFIX, "");
-        const entry = curatedTourStops.get(tourId);
-        if (!entry || !entry.uidSet.has(m.uid)) {
-          return false;
-        }
-      } else {
-        const dataTourId = activeFilters.tour.replace(DATA_TOUR_PREFIX, "");
-        if (m.tour_id !== dataTourId) {
-          return false;
-        }
+      const tourId = activeFilters.tour.replace(CURATED_TOUR_PREFIX, "");
+      const entry = curatedTourStops.get(tourId);
+      if (!entry || !entry.uidSet.has(m.uid)) {
+        return false;
       }
     }
 
@@ -1771,7 +1758,6 @@ function populateFilters() {
   const years = new Set();
   const schools = new Set();
   const boroughs = new Set();
-  const dataTours = new Set();
   const settings = new Set();
 
   allMurals.forEach(m => {
@@ -1779,7 +1765,6 @@ function populateFilters() {
     if (m.school) schools.add(m.school);
     if (m.borough) boroughs.add(m.borough);
     if (m.setting) settings.add(m.setting);
-    if (m.tour_id) dataTours.add(m.tour_id);
   });
 
   const sortedYears = Array.from(years).sort((a, b) => Number(b) - Number(a));
@@ -1830,19 +1815,6 @@ function populateFilters() {
     (val) => { activeFilters.setting = val; applyFilters(); }
   );
 
-  const curatedOpts = curatedTours
-    .map(t => ({ value: `${CURATED_TOUR_PREFIX}${t.id}`, label: t.name }))
-    .sort((a, b) => a.label.localeCompare(b.label));
-  const dataOpts = Array.from(dataTours)
-    .filter(Boolean).sort()
-    .map(id => ({ value: `${DATA_TOUR_PREFIX}${id}`, label: `Tour ${id}` }));
-
-  buildSelect(
-    "toursFilter",
-    [...curatedOpts, ...dataOpts],
-    activeFilters.tour,
-    (val) => { activeFilters.tour = val; applyFilters(); }
-  );
 }
 
 function clearAllFilters() {
@@ -1861,7 +1833,6 @@ function clearAllFilters() {
   safeClearValue("schoolsFilter");
   safeClearValue("boroughFilter");
   safeClearValue("settingFilter");
-  safeClearValue("toursFilter");
 
   const slider = document.getElementById("muralViewSlider");
   if (slider) {
@@ -1877,8 +1848,8 @@ function clearAllFilters() {
   renderTourCards();
 }
 
-function setupViewAllModals({ schools = [], boroughs = [], tours = [] } = {}) {
-  modalData = { schools, boroughs, tours };
+function setupViewAllModals({ schools = [], boroughs = [] } = {}) {
+  modalData = { schools, boroughs };
   const modal = document.getElementById("viewAllModal");
   const modalTitle = document.getElementById("modalTitle");
   const modalBody = document.getElementById("modalBody");
@@ -1896,21 +1867,18 @@ function setupViewAllModals({ schools = [], boroughs = [], tours = [] } = {}) {
       title = "All Boroughs";
       items = modalData.boroughs;
     } else {
-      title = "All Tours";
-      items = modalData.tours;
+      return;
     }
 
     modalTitle.textContent = title;
 
     items.forEach(item => {
-      const value = filterType === "tour" ? item.id : item;
-      const label = filterType === "tour" ? item.label : item;
-
+      const value = item;
+      const label = item;
       const div = document.createElement("div");
       div.className = "modal-item";
       if (filterType === "school" && activeFilters.school === value) div.classList.add("active");
       if (filterType === "borough" && activeFilters.borough === value) div.classList.add("active");
-      if (filterType === "tour" && activeFilters.tour === value) div.classList.add("active");
 
       div.textContent = label;
       div.addEventListener("click", () => {
@@ -1918,8 +1886,6 @@ function setupViewAllModals({ schools = [], boroughs = [], tours = [] } = {}) {
           activeFilters.school = activeFilters.school === value ? null : value;
         } else if (filterType === "borough") {
           activeFilters.borough = activeFilters.borough === value ? null : value;
-        } else if (filterType === "tour") {
-          activeFilters.tour = activeFilters.tour === value ? null : value;
         }
         applyFilters();
         populateFilters();
@@ -1934,7 +1900,6 @@ function setupViewAllModals({ schools = [], boroughs = [], tours = [] } = {}) {
   if (!modalListenersBound) {
     document.getElementById("schoolsViewAll")?.addEventListener("click", () => openModal("school"));
     document.getElementById("boroughViewAll")?.addEventListener("click", () => openModal("borough"));
-    document.getElementById("toursViewAll")?.addEventListener("click", () => openModal("tour"));
 
     modalClose?.addEventListener("click", () => {
       modal.classList.add("hidden");
@@ -1994,6 +1959,7 @@ function setupFilterControls() {
 function initLayoutControls() {
   const hideBtn = document.getElementById("sidebarHideBtn") || document.querySelector(".sidebar-hide-btn");
   const showTab = document.getElementById("sidebarShowTab") || document.querySelector(".sidebar-show-tab");
+  const mobileHandle = document.getElementById("mobileSheetHandle");
   const sidebar = document.getElementById("sidebar");
   const body = document.body;
   const mq = window.matchMedia("(max-width: 768px)");
@@ -2003,11 +1969,15 @@ function initLayoutControls() {
       sidebar?.classList.remove("hidden");
       showTab?.classList.add("hidden");
       showTab?.setAttribute("aria-expanded", "true");
+      mobileHandle?.setAttribute("aria-expanded", String(mq.matches));
+      mobileHandle?.setAttribute("aria-label", "Collapse controls panel");
       body.classList.add("sidebar-open");
     } else {
       sidebar?.classList.add("hidden");
       showTab?.classList.remove("hidden");
       showTab?.setAttribute("aria-expanded", "false");
+      mobileHandle?.setAttribute("aria-expanded", "false");
+      mobileHandle?.setAttribute("aria-label", "Expand controls panel");
       body.classList.remove("sidebar-open");
     }
   }
@@ -2037,6 +2007,10 @@ function initLayoutControls() {
     e.preventDefault();
     e.stopPropagation();
     updateSidebarVisibility(true);
+  });
+
+  mobileHandle?.addEventListener("click", () => {
+    if (mq.matches) updateSidebarVisibility(false);
   });
 }
 
@@ -2372,44 +2346,6 @@ function addFullscreenControl(position) {
   document.addEventListener('fullscreenchange', () => map.invalidateSize());
 }
 
-async function loadCouncilDistricts() {
-  const districtToggle = document.getElementById('toggleDistricts');
-  try {
-    const response = await fetch(districtsAsset.url);
-    if (!response.ok) throw new Error(`District boundaries failed to load: ${response.status}`);
-    const data = await response.json();
-
-    districtLayer = L.geoJSON(data, {
-      interactive: false,
-      style: { fill: false, color: '#60a5fa', weight: 1.5 }
-    });
-
-    districtLabels = [];
-    districtLayer.eachLayer(layer => {
-      const distNum = layer.feature && layer.feature.properties && layer.feature.properties.coundist;
-      if (!distNum) return;
-      const center = layer.getBounds().getCenter();
-      districtLabels.push(makeMarker({
-        position: { lat: center.lat, lng: center.lng },
-        interactive: false,
-        zIndex: -1000,
-        content: createMarkerElement(`<div class="mural-marker-vnode" style="color: #FFF; font-size: 11px; font-weight: bold; text-shadow: 0 0 5px #000; white-space: nowrap; pointer-events: none;">District ${distNum}</div>`)
-      }));
-    });
-
-    const setVisible = (isVisible) => {
-      districtLayer.setMap(isVisible ? map : null);
-      districtLabels.forEach(m => m.setMap(isVisible ? map : null));
-    };
-    setVisible(!districtToggle || districtToggle.checked);
-    if (districtToggle) {
-      districtToggle.addEventListener('change', (e) => setVisible(e.target.checked));
-    }
-  } catch (err) {
-    console.warn('Council district boundaries are unavailable', err);
-  }
-}
-
 async function initMap() {
   try {
     setupNearestControls();
@@ -2455,15 +2391,20 @@ async function initMap() {
     map = L.map("map", {
       center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng],
       zoom: DEFAULT_ZOOM,
+      maxZoom: 19,
       zoomControl: false,
       preferCanvas: true,
       doubleClickZoom: !isPhoneViewport
     });
 
-    // Free OpenStreetMap tiles: no API key, no billing account.
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    L.maplibreGL({
+      style: "https://tiles.openfreemap.org/styles/liberty",
+      attributionControl: {
+        customAttribution:
+          '&copy; <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> | ' +
+          '&copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> | ' +
+          'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+      }
     }).addTo(map);
 
     L.control.zoom({ position: isPhoneViewport ? "bottomright" : "bottomleft" }).addTo(map);
@@ -2485,8 +2426,6 @@ async function initMap() {
     showLoading(false);
 
     geocodeMuralsWithAddresses(allMurals);
-    loadCouncilDistricts();
-
     const mapElement = document.getElementById('map');
     const mapContainerElement = document.getElementById('map-container');
     const htmlElement = document.documentElement;
@@ -3522,3 +3461,5 @@ export function startMuralMap() {
 
   initMap();
 }
+
+startMuralMap();

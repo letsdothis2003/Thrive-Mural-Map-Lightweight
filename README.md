@@ -1,6 +1,6 @@
 # Thrive Collective Mural Map
 
-A static, keyless mural map built with vanilla JavaScript, Leaflet, and OpenStreetMap. It can be deployed directly to GitHub Pages or another static host.
+A static, keyless mural map built with vanilla JavaScript, Leaflet, MapLibre GL, and OpenFreeMap. It can be deployed directly to GitHub Pages or another static host.
 
 ## Project layout
 
@@ -8,7 +8,7 @@ A static, keyless mural map built with vanilla JavaScript, Leaflet, and OpenStre
 - `scripts/geo.js` and `scripts/routing.js` provide address lookup and directions.
 - The map reads the published Google Sheets CSV configured in `config.js`; the deployment workflow downloads a temporary CSV to refresh coordinates and removes it before publishing.
 - `geocodes.json` contains cached mural coordinates. The browser also saves newly resolved addresses locally.
-- `City_Council_Districts.geojson` and `ThriveCollective_BlackLogoHorizontal.png` are map assets.
+- `ThriveCollective_BlackLogoHorizontal.png` is a map asset.
 - `scripts/` also contains the Python jobs used by `.github/workflows/deploy.yml` to sync the CSV and refresh coordinates. Configure the `ORS_API_KEY` GitHub Actions secret to geocode new addresses; the key is never sent to the browser.
 
 ## GitHub Pages deployments
@@ -25,4 +25,4 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`.
 
-The map uses OpenStreetMap tiles, NYC Planning GeoSearch, Nominatim, and OpenStreetMap routing servers. These services are free and do not require API keys; Nominatim requests are rate-limited in the app.
+The map uses OpenFreeMap's public Liberty style (OpenStreetMap data), NYC Planning GeoSearch, Nominatim, and OpenStreetMap routing servers. These services do not require API keys; Nominatim requests are rate-limited in the app. Map attribution is displayed on the map.

@@ -31,7 +31,7 @@ const CONFIG = {
     imageUrl: 'image_url',
     detailUrl: 'detail_url',
     streetAddress: 'street_address',
-    status: 'status',
+    status: 'location',
     latitude: 'latitude',
     longitude: 'longitude'
   },

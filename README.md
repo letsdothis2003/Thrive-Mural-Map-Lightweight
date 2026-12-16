@@ -15,16 +15,4 @@ A static, keyless mural map built with vanilla JavaScript, Leaflet, MapLibre GL,
 
 The `main` branch workflow publishes the live site at the Pages root. The `Test` branch workflow publishes a separate preview under `/preview/`, leaving the root deployment and `main` branch unchanged. Open the preview by appending `/preview/` to the repository's Pages URL.
 
-## Local development
-
-Serve this directory over HTTP (ES modules and the JSON assets do not work reliably from `file://`), for example:
-
-```sh
-python3 -m http.server 8000
-```
-
-Then open `http://localhost:8000`.
-
-On phones, swipe the bottom handle up to open the controls and down to collapse them; desktop sidebar controls are unchanged.
-
-The map uses OpenFreeMap's public Liberty style (OpenStreetMap data), NYC Planning GeoSearch, Nominatim, and OpenStreetMap routing servers. These services do not require API keys; Nominatim requests are rate-limited in the app. Map attribution is displayed on the map.
+This exists just in case the main Mural Map application has issues with Google Maps api

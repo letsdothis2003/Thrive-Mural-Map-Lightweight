@@ -15,4 +15,4 @@ A static, keyless mural map built with vanilla JavaScript, Leaflet, MapLibre GL,
 
 The `main` branch workflow publishes the live site at the Pages root. The `Test` branch workflow publishes a separate preview under `/preview/`, leaving the root deployment and `main` branch unchanged. Open the preview by appending `/preview/` to the repository's Pages URL.
 
-This exists just in case the main Mural Map application has issues with Google Maps api
+This exists just in case the main Mural Map application has issues with Google Maps api.

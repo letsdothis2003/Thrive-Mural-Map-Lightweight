@@ -1927,15 +1927,98 @@ function setupViewAllModals({ schools = [], boroughs = [] } = {}) {
 
 function setupSearch() {
   const searchInput = document.getElementById("searchInput");
+  const searchResults = document.getElementById("searchResults");
+  const clearSearchBtn = document.getElementById("clearSearchBtn");
   if (!searchInput) return;
 
   let searchTimeout;
+
+  function hideSearchResults() {
+    if (!searchResults) return;
+    searchResults.classList.remove("visible");
+    searchResults.replaceChildren();
+    searchInput.setAttribute("aria-expanded", "false");
+  }
+
+  function renderSearchResults(query) {
+    if (!searchResults) return;
+    const searchTerm = query.trim().toLowerCase();
+    searchResults.replaceChildren();
+
+    if (!searchTerm) {
+      hideSearchResults();
+      return;
+    }
+
+    const matches = allMurals
+      .filter(mural => mural.searchableText.includes(searchTerm))
+      .slice(0, 8);
+
+    if (matches.length === 0) {
+      const emptyResult = document.createElement("div");
+      emptyResult.className = "search-result-item";
+      emptyResult.textContent = "No matching murals";
+      searchResults.appendChild(emptyResult);
+    } else {
+      matches.forEach(mural => {
+        const result = document.createElement("button");
+        result.type = "button";
+        result.className = "search-result-item";
+        result.setAttribute("role", "option");
+
+        const title = document.createElement("span");
+        title.textContent = mural.name;
+        result.appendChild(title);
+
+        const details = [mural.school, mural.borough, mural.year].filter(Boolean).join(" · ");
+        if (details) {
+          const subtitle = document.createElement("span");
+          subtitle.className = "result-sub";
+          subtitle.textContent = details;
+          result.appendChild(subtitle);
+        }
+
+        result.addEventListener("click", () => {
+          searchInput.value = mural.name;
+          activeFilters.search = mural.name;
+          clearTimeout(searchTimeout);
+          applyFilters();
+          hideSearchResults();
+          focusOnMuralByUid(mural.uid);
+        });
+        searchResults.appendChild(result);
+      });
+    }
+
+    searchResults.classList.add("visible");
+    searchInput.setAttribute("aria-expanded", "true");
+  }
+
   searchInput.addEventListener("input", (e) => {
     clearTimeout(searchTimeout);
+    renderSearchResults(e.target.value);
     searchTimeout = setTimeout(() => {
       activeFilters.search = e.target.value;
       applyFilters();
     }, 150);
+  });
+
+  searchInput.setAttribute("aria-controls", "searchResults");
+  searchInput.setAttribute("aria-autocomplete", "list");
+  searchInput.setAttribute("aria-expanded", "false");
+  searchResults?.setAttribute("role", "listbox");
+
+  searchInput.addEventListener("keydown", event => {
+    if (event.key === "Escape") hideSearchResults();
+  });
+
+  clearSearchBtn?.addEventListener("click", () => {
+    clearTimeout(searchTimeout);
+    searchInput.value = "";
+    activeFilters.search = "";
+    applyFilters();
+    hideSearchResults();
+    searchInput.focus();
   });
 }
 
@@ -2445,15 +2528,54 @@ async function initMap() {
       doubleClickZoom: !isPhoneViewport
     });
 
-    L.maplibreGL({
+    const basemapLayer = L.maplibreGL({
       style: "https://tiles.openfreemap.org/styles/liberty",
+      transformStyle: (_previousStyle, nextStyle) => ({
+        ...nextStyle,
+        layers: nextStyle.layers.map(layer => {
+          const filter = layer.filter;
+          const refLengthFilter = Array.isArray(filter) ? filter[1] : null;
+          const isRoadShieldLayer =
+            layer.id === "highway-shield-us-interstate" ||
+            layer.id === "highway-shield-non-us";
+
+          if (
+            !isRoadShieldLayer ||
+            !Array.isArray(filter) ||
+            filter[0] !== "all" ||
+            !Array.isArray(refLengthFilter) ||
+            refLengthFilter[0] !== "<=" ||
+            !Array.isArray(refLengthFilter[1]) ||
+            refLengthFilter[1][0] !== "get" ||
+            refLengthFilter[1][1] !== "ref_length"
+          ) {
+            return layer;
+          }
+
+          return {
+            ...layer,
+            filter: [
+              "all",
+              ["<=", ["to-number", ["get", "ref_length"], 99], 6],
+              ...filter.slice(2)
+            ]
+          };
+        })
+      }),
       attributionControl: {
         customAttribution:
           '&copy; <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> | ' +
           '&copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> | ' +
           'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
       }
-    }).addTo(map);
+    });
+    basemapLayer.addTo(map);
+    const maplibreMap = basemapLayer.getMaplibreMap();
+    maplibreMap.on("styleimagemissing", event => {
+      if (!/^us-interstate_\d+$/.test(event.id)) return;
+      const fallbackShield = maplibreMap.getImage("us-interstate_3");
+      if (fallbackShield) maplibreMap.addImage(event.id, fallbackShield);
+    });
 
     L.control.zoom({ position: isPhoneViewport ? "bottomright" : "bottomleft" }).addTo(map);
     L.control.scale({ position: "bottomright", metric: false }).addTo(map);
